@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Scan Kehadiran Event</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 10px;
+    }
+    h2 {
+      margin-top: 10px;
+    }
+    #reader {
+      width: 300px;
+      margin: auto;
+    }
+    #status {
+      margin-top: 15px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Scan QR Kehadiran</h2>
+
+<div id="reader"></div>
+<div id="status">Arahkan kamera ke QR peserta</div>
+
+<script>
+  // GANTI DENGAN WEB APP URL ANDA (HARUS ADA /exec)
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzgLx534kjuhI_L2XJWZLmYm2Kq8tSBQNw6rkz5TqGqNSwV6w2Oqc0FgeZhy2s2TMNU6g/exec';
+
+  let scanner;
+
+  function startScanner() {
+    scanner = new Html5QrcodeScanner(
+      "reader",
+      { fps: 10, qrbox: 250 },
+      false
+    );
+
+    scanner.render(onScanSuccess);
+  }
+
+  function onScanSuccess(decodedText) {
+    scanner.clear();
+
+    document.getElementById('status').innerHTML = 'Memproses tiket...';
+
+    fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nomorTiket: decodedText })
+    })
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById('status').innerHTML =
+        data.success
+          ? '✔ ' + data.message
+          : '✖ ' + data.message;
+
+      setTimeout(startScanner, 2000);
+    })
+    .catch(() => {
+      document.getElementById('status').innerHTML = 'Gagal koneksi ke server';
+      setTimeout(startScanner, 3000);
+    });
+  }
+
+  startScanner();
+</script>
+
+</body>
+</html>
